@@ -62,7 +62,9 @@ server/
 
 ## Getting started
 
-**Requirements:** Node 20.11+, Xcode (iOS) or Android Studio (Android). Speech recognition is a native module, so the app runs as a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not in Expo Go.
+**Requirements:** Node 22.13+ and Expo SDK 58. For full voice input you also need Xcode (iOS) or Android Studio (Android): on-device speech recognition is a native module, so it needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/).
+
+In **Expo Go** the app still runs: the mic is replaced by a text box, and replies are still spoken aloud.
 
 ### 1. Run the server
 
@@ -78,8 +80,12 @@ npm run dev                 # http://localhost:8787
 ```bash
 npm install
 cp .env.example .env        # set EXPO_PUBLIC_API_URL (or leave empty for demo mode)
-npm run ios                 # or: npm run android
+npm run ios                 # dev build with voice input (or: npm run android)
+# or, quick try in Expo Go (typed input):
+npx expo start              # scan the QR code with Expo Go
 ```
+
+To install the dev build on a physical iPhone, plug it in and run `npx expo run:ios --device`. A free Apple ID works; sign in under Xcode → Settings → Accounts.
 
 `EXPO_PUBLIC_API_URL` values:
 - iOS simulator: `http://localhost:8787`

@@ -24,6 +24,7 @@ export type VoiceEvent =
   | { type: "PARTIAL"; text: string }
   | { type: "LISTEN_END"; text: string; id: string }
   | { type: "CANCEL" }
+  | { type: "SUBMIT_TEXT"; text: string; id: string }
   | { type: "REPLY"; response: ConverseResponse; id: string }
   | { type: "SPEAK_DONE" }
   | { type: "FAIL"; message: string }

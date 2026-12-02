@@ -57,6 +57,18 @@ export function voiceReducer(state: VoiceState, event: VoiceEvent): VoiceState {
       };
     }
 
+    case "SUBMIT_TEXT": {
+      // Typed input (used when on-device speech recognition isn't available).
+      if (phase.kind === "Listening" || phase.kind === "Thinking") return state;
+      const text = event.text.trim();
+      if (!text) return state;
+      return {
+        ...state,
+        phase: { kind: "Thinking", utterance: text },
+        transcript: [...state.transcript, { id: event.id, role: "user", text }],
+      };
+    }
+
     case "CANCEL":
       if (phase.kind !== "Listening") return state;
       return { ...state, phase: { kind: "Idle" } };

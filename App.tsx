@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import ErrorBanner from "./src/components/ErrorBanner";
 import ListPanel from "./src/components/ListPanel";
 import ListeningOverlay from "./src/components/ListeningOverlay";
 import MicButton from "./src/components/MicButton";
+import TextComposer from "./src/components/TextComposer";
 import TranscriptList from "./src/components/TranscriptList";
 import { useVoiceFlow } from "./src/hooks/useVoiceFlow";
 import { colors, radius } from "./src/theme";
@@ -29,6 +30,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <StatusBar style="dark" />
 
         <View style={styles.header}>
@@ -68,7 +70,11 @@ export default function App() {
         </View>
 
         <View style={styles.footer}>
-          <MicButton phase={phase} onPress={vf.startListening} />
+          {vf.voiceInputAvailable ? (
+            <MicButton phase={phase} onPress={vf.startListening} />
+          ) : (
+            <TextComposer phase={phase} onSubmit={vf.submitText} />
+          )}
         </View>
 
         {phase.kind === "Listening" && (
@@ -79,6 +85,7 @@ export default function App() {
             onCancel={vf.cancelListening}
           />
         )}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>
   );

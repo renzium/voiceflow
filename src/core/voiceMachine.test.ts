@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyOperations, initialState, toHistory, voiceReducer } from "./voiceMachine";
@@ -62,6 +63,14 @@ test("a reply arriving after an error is ignored", () => {
     { type: "REPLY", id: "a1", response: { type: "answer", reply: "late", operations: [] } },
   ]);
   assert.equal(s.phase.kind, "Error");
+});
+
+test("typed input goes straight to thinking and is ignored while busy", () => {
+  const s = run([{ type: "SUBMIT_TEXT", text: " add milk ", id: "u1" }]);
+  assert.deepEqual(s.phase, { kind: "Thinking", utterance: "add milk" });
+  assert.equal(s.transcript.length, 1);
+  assert.equal(voiceReducer(s, { type: "SUBMIT_TEXT", text: "add eggs", id: "u2" }), s);
+  assert.equal(run([{ type: "SUBMIT_TEXT", text: "   ", id: "u1" }]), initialState);
 });
 
 test("applyOperations dedupes case-insensitively and supports remove/clear", () => {

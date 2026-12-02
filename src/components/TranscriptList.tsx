@@ -18,7 +18,7 @@ export default function TranscriptList({ items, footer }: { items: TranscriptIte
       data={items}
       keyExtractor={(i) => i.id}
       contentContainerStyle={styles.container}
-      ListFooterComponent={footer}
+      ListFooterComponent={footer ?? undefined}
       ListEmptyComponent={
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>Hands-free lists</Text>

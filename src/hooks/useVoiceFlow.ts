@@ -1,9 +1,8 @@
-import { useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { initialState, toHistory, voiceReducer } from "../core/voiceMachine";
 import { analytics } from "../services/Analytics";
 import { AssistantError, DemoAssistant, createAssistant } from "../services/Assistant";
-import { describeSpeechError, speechInput } from "../services/SpeechInput";
+import { describeSpeechError, speechInput, voiceInputAvailable } from "../services/SpeechInput";
 import { speak, stopSpeaking } from "../services/SpeechOutput";
 import type { Scenario } from "../types";
 
@@ -70,30 +69,60 @@ export function useVoiceFlow() {
     [assistant],
   );
 
-  useSpeechRecognitionEvent("result", (event) => {
-    const text = event.results[0]?.transcript ?? "";
-    transcriptRef.current = text;
-    dispatch({ type: "PARTIAL", text });
-  });
+  // Recognizer callbacks read the latest closures through a ref, so the native
+  // subscription is created once and never re-attached mid-session.
+  const recognizerHandlers = {
+    onResult(event: { results: { transcript: string }[] }) {
+      const text = event.results[0]?.transcript ?? "";
+      transcriptRef.current = text;
+      dispatch({ type: "PARTIAL", text });
+    },
+    onEnd() {
+      if (!sessionOpenRef.current) return;
+      sessionOpenRef.current = false;
+      const text = transcriptRef.current.trim();
+      analytics.log("listen_finished", { chars: text.length });
+      // Read state before dispatching: history must not include this utterance yet.
+      if (text) void respond(text);
+      dispatch({ type: "LISTEN_END", text, id: nextId("u") });
+    },
+    onError(event: { error: string }) {
+      const message = describeSpeechError(event.error);
+      analytics.log("error", { where: "recognizer", code: event.error });
+      if (!sessionOpenRef.current) return;
+      sessionOpenRef.current = false;
+      if (message) dispatch({ type: "FAIL", message });
+      else dispatch({ type: "CANCEL" });
+    },
+  };
+  const handlersRef = useRef(recognizerHandlers);
+  handlersRef.current = recognizerHandlers;
 
-  useSpeechRecognitionEvent("end", () => {
-    if (!sessionOpenRef.current) return;
-    sessionOpenRef.current = false;
-    const text = transcriptRef.current.trim();
-    analytics.log("listen_finished", { chars: text.length });
-    // Read state before dispatching: history must not include this utterance yet.
-    if (text) void respond(text);
-    dispatch({ type: "LISTEN_END", text, id: nextId("u") });
-  });
+  useEffect(
+    () =>
+      speechInput.subscribe({
+        onResult: (e) => handlersRef.current.onResult(e),
+        onEnd: () => handlersRef.current.onEnd(),
+        onError: (e) => handlersRef.current.onError(e),
+      }),
+    [],
+  );
 
-  useSpeechRecognitionEvent("error", (event) => {
-    const message = describeSpeechError(event.error);
-    analytics.log("error", { where: "recognizer", code: event.error });
-    if (!sessionOpenRef.current) return;
-    sessionOpenRef.current = false;
-    if (message) dispatch({ type: "FAIL", message });
-    else dispatch({ type: "CANCEL" });
-  });
+  /** Typed input: used in Expo Go, where on-device speech recognition isn't available. */
+  const submitText = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      const { phase } = stateRef.current;
+      if (!text || phase.kind === "Listening" || phase.kind === "Thinking") return;
+      turnRef.current += 1;
+      if (phase.kind === "Speaking") stopSpeaking();
+      analytics.log("text_submitted", { chars: text.length });
+      // Read state before dispatching: history must not include this utterance yet.
+      void respond(text);
+      dispatch({ type: "SUBMIT_TEXT", text, id: nextId("u") });
+    },
+    [respond],
+  );
 
   const startListening = useCallback(async () => {
     const { phase } = stateRef.current;
@@ -147,6 +176,7 @@ export function useVoiceFlow() {
   return {
     state,
     mode: assistant.mode,
+    voiceInputAvailable,
     scenario,
     setScenario,
     startListening,
@@ -154,5 +184,6 @@ export function useVoiceFlow() {
     cancelListening,
     dismissError,
     reset,
+    submitText,
   };
 }

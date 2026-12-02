@@ -2,6 +2,7 @@ type EventName =
   | "listen_started"
   | "listen_finished"
   | "listen_cancelled"
+  | "text_submitted"
   | "assistant_reply"
   | "speech_started"
   | "speech_finished"
