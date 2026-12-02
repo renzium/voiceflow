@@ -94,6 +94,26 @@ To install the dev build on a physical iPhone, plug it in and run `npx expo run:
 
 The header badge shows **Claude** when the app is connected to the server and **Demo** when it's using the offline assistant.
 
+## Web app (installable PWA)
+
+`web/` is a browser version of VoiceFlow that installs to the home screen like a native app. It reuses the same state machine (`src/core/voiceMachine.ts`), API contract and server. Only the UI and the speech layer differ:
+- **Speech in:** the Web Speech API (Chrome, Edge and Safari). Every browser also gets a text box.
+- **Speech out:** `speechSynthesis`.
+- **Offline:** a service worker (`vite-plugin-pwa`) caches the app shell.
+
+```bash
+npm run web          # dev server on http://localhost:5173 (demo mode)
+npm run web:phone    # production build + HTTPS tunnel URL to open on your phone
+```
+
+**On a phone:** run `npm run web:phone`, then open the `https://….trycloudflare.com` URL it prints.
+- **iPhone:** in Safari, tap Share → **Add to Home Screen**.
+- **Android:** in Chrome, tap **Install**.
+
+HTTPS is required for both the microphone and installing.
+
+**With Claude:** start the server (`npm run server`), then create `web/.env` containing `VITE_API_URL=/`. The web server proxies `/api` to `localhost:8787`, so the phone only ever talks to the one HTTPS address.
+
 ## Testing
 
 ```bash

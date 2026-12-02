@@ -8,10 +8,12 @@
     "android:emulator": "expo run:android",
     "ios": "expo run:ios",
     "ios:simulator": "expo run:ios",
-    "web": "expo start --web",
+    "web": "npm --prefix web run dev",
     "typecheck": "tsc --noEmit && npm --prefix server run typecheck",
     "test": "tsx --test src/**/*.test.ts && npm --prefix server test",
-    "server": "npm --prefix server run dev"
+    "server": "npm --prefix server run dev",
+    "web:phone": "npm --prefix web run pwa:phone",
+    "web:build": "npm --prefix web run build"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
