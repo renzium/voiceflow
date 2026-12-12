@@ -1,4 +1,4 @@
-// Shared by the native app and the web app (web/), so keep this free of platform imports.
+// Also used by the web app (github.com/renzium/voiceflow_pwa), so keep this free of platform imports.
 
 /** Human-friendly messages for recognizer error codes. */
 export function describeSpeechError(code: string): string | null {
